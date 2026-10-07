@@ -1,0 +1,93 @@
+# ========== UNITY GENERATED FOLDERS ==========
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+UserSettings/
+MemoryCaptures/
+
+# ========== UNITY CACHE / ARTIFACTS ==========
+# Shader cache
+[Ll]ibrary/ShaderCache/
+[Ll]ibrary/Artifacts/
+[Ll]ibrary/GI/
+[Ll]ibrary/PackageCache/
+
+# Burst compiler
+[Ll]ibrary/BurstCache/
+[Ll]ibrary/Bee/
+
+# Addressables
+[Ll]ibrary/com.unity.addressables/
+
+# ========== UNITY COLLABORATE ==========
+[Ll]ibrary/Collab/
+
+# ========== PLATFORM SPECIFIC ==========
+# Android
+[Ll]ibrary/Android/
+# iOS
+[Ll]ibrary/iOS/
+# WebGL
+[Ll]ibrary/WebGL/
+
+# ========== IDE / EDITOR SUPPORT ==========
+# VSCode
+.vscode/
+*.csproj
+*.sln
+*.unityproj
+*.pidb
+*.user
+*.userprefs
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# Visual Studio
+*.suo
+*.tmp
+*.user
+*.userosscache
+*.sln.docstates
+
+# ========== OS / GENERAL ==========
+# macOS
+.DS_Store
+# Windows
+Thumbs.db
+
+# ========== BUILD OUTPUT ==========
+# Ignore build output folders
+[Bb]uild/
+[Bb]uilds/
+[Bb]in/
+[Oo]bj/
+
+# ========== UNITY CRASH / DIAGNOSTICS ==========
+sysinfo.txt
+
+# ========== PACKAGE MANAGER ==========
+# Unity Package Manager local cache
+[Ll]ibrary/PackageCache/
+
+# ========== OTHER ==========
+# Auto-generated meta files
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Crash reports
+*.stacktrace
+
+# Temporary files
+*.tmp
+*.bak
+*.old
+*.orig
+
+# Logs
+*.log
