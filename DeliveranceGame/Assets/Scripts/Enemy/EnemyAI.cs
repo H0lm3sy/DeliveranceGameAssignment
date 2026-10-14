@@ -3,27 +3,33 @@ using UnityEngine.AI;
 
 public class EnemyAI : MonoBehaviour
 {
+    public enum State { Patrol, Wait, Chase, Attack }
+    public State currentState = State.Patrol;
+
+    [Header("References")]
     public NavMeshAgent agent;
-
     public Transform player;
+    public LayerMask whatIsPlayer;
 
+    [Header("Stats")]
+    public float health = 100f;
 
-    public LayerMask whatIsGround, whatIsPlayer;
+    [Header("Patrolling (waypoints)")]
+    public Transform[] waypoints;
+    public float arriveDistance = 0.5f;
+    public float waitTimeAtWaypoint = 2f;
 
-    public float health;
-
-    //patrolling
-    public Vector3 walkPoint;
-    bool walkPointSet;
-    public float walkPointRange;
-
-    //Attacking
-    public float timeBetweenAttacks;
+    [Header("Attacking")]
+    public float timeBetweenAttacks = 1f;
     bool alreadyAttacked;
 
-    //States
-    public float sightRange, attackRange;
+    [Header("Detection")]
+    public float sightRange = 15f;
+    public float attackRange = 2f;
     public bool playerInSightRange, playerInAttackRange;
+
+    int currentWaypoint;
+    float waitTimer;
 
     private void Awake()
     {
@@ -31,81 +37,171 @@ public class EnemyAI : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
     }
 
+    private void Start()
+    {
+        ChangeState(State.Patrol);
+    }
+
     private void Update()
     {
-        //Check for sight and attack range
+        // checking for player
         playerInSightRange = Physics.CheckSphere(transform.position, sightRange, whatIsPlayer);
         playerInAttackRange = Physics.CheckSphere(transform.position, attackRange, whatIsPlayer);
 
-        if (!playerInSightRange && !playerInAttackRange) Patrolling();
-        if (playerInSightRange && !playerInAttackRange) ChasePlayer();
-        if (playerInSightRange && playerInAttackRange) AttackPlayer();
+        // Transitions that can happen from any state
+        if (playerInSightRange && playerInAttackRange)
+        {
+            if (currentState != State.Attack) ChangeState(State.Attack);
+        }
+        else if (playerInSightRange)
+        {
+            if (currentState != State.Chase) ChangeState(State.Chase);
+        }
+        else if (currentState == State.Chase || currentState == State.Attack)
+        {
+            // resume patrol if player is lost
+            currentWaypoint = GetNearestWaypoint();
+            ChangeState(State.Patrol);
+        }
 
-
+        // Run the current state
+        switch (currentState)
+        {
+            case State.Patrol: UpdatePatrol(); break;
+            case State.Wait: UpdateWait(); break;
+            case State.Chase: UpdateChase(); break;
+            case State.Attack: UpdateAttack(); break;
+        }
     }
 
-    private void Patrolling()
+    private void ChangeState(State newState)
     {
-        if (!walkPointSet) SearchWalkPoint();
-        
-        if (walkPointSet)
-            agent.SetDestination(walkPoint);
+        currentState = newState;
 
-        Vector3 distanceToWalkPoint = transform.position - walkPoint;
-
-        //Walkpoint reached
-        if (distanceToWalkPoint.magnitude < 1f)
-            walkPointSet = false;
+        switch (newState)
+        {
+            case State.Patrol:
+                GoToCurrentWaypoint();
+                break;
+            case State.Wait:
+                waitTimer = waitTimeAtWaypoint;
+                agent.ResetPath();
+                break;
+            case State.Attack:
+                agent.ResetPath();
+                break;
+        }
     }
 
-    private void SearchWalkPoint()
+    private void UpdatePatrol()
     {
-        float randomZ = Random.Range(-walkPointRange, walkPointRange);
-        float randomX = Random.Range(-walkPointRange, walkPointRange);
+        if (waypoints == null || waypoints.Length == 0) return;
 
-        walkPoint = new Vector3(transform.position.x + randomX, transform.position.y, transform.position.z + randomZ);
-
-        if (Physics.Raycast(walkPoint, -transform.up, 2f, whatIsGround))
-            walkPointSet = true;
+        if (!agent.pathPending && agent.remainingDistance <= arriveDistance)
+        {
+            if (waitTimeAtWaypoint > 0f)
+            {
+                ChangeState(State.Wait);
+            }
+            else
+            {
+                AdvanceWaypoint();
+                GoToCurrentWaypoint();
+            }
+        }
     }
-    private void ChasePlayer()
+
+    private void UpdateWait()
+    {
+        waitTimer -= Time.deltaTime;
+        if (waitTimer <= 0f)
+        {
+            AdvanceWaypoint();
+            ChangeState(State.Patrol);
+        }
+    }
+
+    private void GoToCurrentWaypoint()
+    {
+        if (waypoints == null || waypoints.Length == 0) return;
+        agent.SetDestination(waypoints[currentWaypoint].position);
+    }
+
+    private void AdvanceWaypoint()
+    {
+        if (waypoints == null || waypoints.Length == 0) return;
+        currentWaypoint = (currentWaypoint + 1) % waypoints.Length;
+    }
+
+    private int GetNearestWaypoint()
+    {
+        if (waypoints == null || waypoints.Length == 0) return 0;
+
+        int nearest = 0;
+        float best = float.MaxValue;
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            float d = (waypoints[i].position - transform.position).sqrMagnitude;
+            if (d < best) { best = d; nearest = i; }
+        }
+        return nearest;
+    }
+
+    private void UpdateChase()
     {
         agent.SetDestination(player.position);
     }
 
-    private void AttackPlayer()
+    private void UpdateAttack()
     {
-
-        //make sure enemy doesnt move
-        agent.SetDestination(transform.position);
-
         transform.LookAt(player);
 
         if (!alreadyAttacked)
         {
-            //attack code
-
-
             alreadyAttacked = true;
             Invoke(nameof(ResetAttack), timeBetweenAttacks);
         }
-     }
+    }
 
     private void ResetAttack()
     {
         alreadyAttacked = false;
     }
 
-    public void TakeDamage(int damage)
-    {
-        health -= damage;
+    // ---------- Taking damage (basic) ----------
 
-        if (health <= 0) Invoke(nameof(Destroy), .5f);
+    private void OnTriggerEnter(Collider other)
+    {
+        Debug.Log("Trigger entered by: " + other.name + " | tag: " + other.tag);
+
+        if (other.CompareTag("Weapon"))
+        {
+            Weapon weapon = other.GetComponentInParent<Weapon>();
+            if (weapon != null)
+            {
+                health -= weapon.damage;
+                Debug.Log("Enemy health is now: " + health);
+
+                if (health <= 0) Destroy(gameObject);
+            }
+        }
     }
 
-    private void DestroyEnemy()
+    private void OnDrawGizmosSelected()
     {
-        Destroy(gameObject);
-    }
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, sightRange);
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, attackRange);
 
+        if (waypoints == null) return;
+        Gizmos.color = Color.cyan;
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            if (waypoints[i] == null) continue;
+            Gizmos.DrawSphere(waypoints[i].position, 0.3f);
+            Transform next = waypoints[(i + 1) % waypoints.Length];
+            if (next != null) Gizmos.DrawLine(waypoints[i].position, next.position);
+        }
+    }
 }
