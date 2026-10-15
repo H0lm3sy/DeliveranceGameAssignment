@@ -57,6 +57,12 @@ namespace StarterAssets
         public float CrouchSpeed = 2.0f;
 
         private bool _isCrouching = false;
+        public bool IsCrouching => _isCrouching;
+
+        [Header("Hiding")]
+        public bool IsHidden;
+
+        private int hideZoneCount = 0;
 
 
 
@@ -122,6 +128,7 @@ namespace StarterAssets
 		private void Update()
 		{
             _isCrouching = Keyboard.current.leftCtrlKey.isPressed;
+            IsHidden = hideZoneCount > 0 && _isCrouching;
 
             JumpAndGravity();
 			GroundedCheck();
@@ -276,7 +283,34 @@ namespace StarterAssets
 			return Mathf.Clamp(lfAngle, lfMin, lfMax);
 		}
 
-		private void OnDrawGizmosSelected()
+        private void OnTriggerEnter(Collider other)
+        {
+            if (other.CompareTag("Hide"))
+            {
+                hideZoneCount++;
+                UpdateHiddenState();
+            }
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (other.CompareTag("Hide"))
+            {
+                hideZoneCount--;
+
+                if (hideZoneCount < 0)
+                    hideZoneCount = 0;
+
+                UpdateHiddenState();
+            }
+        }
+
+        private void UpdateHiddenState()
+        {
+            IsHidden = hideZoneCount > 0 && _isCrouching;
+        }
+
+        private void OnDrawGizmosSelected()
 		{
 			Color transparentGreen = new Color(0.0f, 1.0f, 0.0f, 0.35f);
 			Color transparentRed = new Color(1.0f, 0.0f, 0.0f, 0.35f);

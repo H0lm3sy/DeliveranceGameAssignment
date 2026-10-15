@@ -8,6 +8,7 @@ TagManager:
   - WhatIsGround
   - Weapon
   - Enemy
+  - Hide
   layers:
   - Default
   - TransparentFX

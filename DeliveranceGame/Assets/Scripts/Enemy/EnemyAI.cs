@@ -9,6 +9,8 @@ public class EnemyAI : MonoBehaviour
     [Header("References")]
     public NavMeshAgent agent;
     public Transform player;
+
+    private StarterAssets.FirstPersonController firstPersonController;
     public LayerMask whatIsPlayer;
 
     [Header("Stats")]
@@ -35,6 +37,8 @@ public class EnemyAI : MonoBehaviour
     {
         player = GameObject.Find("PlayerCapsule").transform;
         agent = GetComponent<NavMeshAgent>();
+
+        firstPersonController = player.GetComponent<StarterAssets.FirstPersonController>();
     }
 
     private void Start()
@@ -45,8 +49,25 @@ public class EnemyAI : MonoBehaviour
     private void Update()
     {
         // checking for player
-        playerInSightRange = Physics.CheckSphere(transform.position, sightRange, whatIsPlayer);
-        playerInAttackRange = Physics.CheckSphere(transform.position, attackRange, whatIsPlayer);
+        bool playerHidden = firstPersonController != null && firstPersonController.IsHidden;
+
+        if (playerHidden)
+        {
+            playerInSightRange = false;
+            playerInAttackRange = false;
+        }
+        else
+        {
+            playerInSightRange = Physics.CheckSphere(
+                transform.position,
+                sightRange,
+                whatIsPlayer);
+
+            playerInAttackRange = Physics.CheckSphere(
+                transform.position,
+                attackRange,
+                whatIsPlayer);
+        }
 
         // Transitions that can happen from any state
         if (playerInSightRange && playerInAttackRange)
@@ -168,7 +189,7 @@ public class EnemyAI : MonoBehaviour
         alreadyAttacked = false;
     }
 
-    // ---------- Taking damage (basic) ----------
+    //
 
     private void OnTriggerEnter(Collider other)
     {
@@ -176,10 +197,10 @@ public class EnemyAI : MonoBehaviour
 
         if (other.CompareTag("Weapon"))
         {
-            Weapon weapon = other.GetComponentInParent<Weapon>();
-            if (weapon != null)
+            CollisionDetection collisionDetection = other.GetComponentInParent<CollisionDetection>();
+            if (collisionDetection != null)
             {
-                health -= weapon.damage;
+                health -= collisionDetection.damage;
                 Debug.Log("Enemy health is now: " + health);
 
                 if (health <= 0) Destroy(gameObject);
