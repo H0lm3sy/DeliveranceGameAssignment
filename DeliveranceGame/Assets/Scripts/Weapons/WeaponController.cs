@@ -4,8 +4,9 @@ using System.Collections;
 
 public class WeaponController : MonoBehaviour
 {
-    public GameObject axe;
-    public Collider weaponCollider;
+    private GameObject axe;
+    private Collider weaponCollider;
+    private Animator anim;
 
     public bool CanAttack = true;
     public float attackCooldown = 1.0f;
@@ -13,6 +14,15 @@ public class WeaponController : MonoBehaviour
 
     private void Start()
     {
+        // First child of the object this script is on
+        axe = transform.GetChild(0).gameObject;
+
+        // Finds the collider on the axe, or on any of its children
+        weaponCollider = axe.GetComponentInChildren<Collider>();
+
+        // Cache the animator too so you're not calling GetComponent every attack
+        anim = axe.GetComponent<Animator>();
+
         weaponCollider.enabled = false;
     }
 
@@ -29,7 +39,6 @@ public class WeaponController : MonoBehaviour
         isAttacking = true;
         CanAttack = false;
 
-        Animator anim = axe.GetComponent<Animator>();
         anim.SetTrigger("Attack");
 
         EnableWeaponCollider();
@@ -50,7 +59,7 @@ public class WeaponController : MonoBehaviour
     IEnumerator ResetAttackCooldown()
     {
         StartCoroutine(ResetAttackBool());
-        
+
         yield return new WaitForSeconds(attackCooldown);
         CanAttack = true;
         DisableWeaponCollider();
@@ -60,6 +69,5 @@ public class WeaponController : MonoBehaviour
     {
         yield return new WaitForSeconds(1.0f);
         isAttacking = false;
-        
     }
 }

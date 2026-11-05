@@ -30,6 +30,9 @@ public class EnemyAI : MonoBehaviour
     public float attackRange = 2f;
     public bool playerInSightRange, playerInAttackRange;
 
+    [Header("Animation")]
+    public Animator anim;
+
     int currentWaypoint;
     float waitTimer;
 
