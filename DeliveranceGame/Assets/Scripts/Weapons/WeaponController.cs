@@ -12,26 +12,43 @@ public class WeaponController : MonoBehaviour
     public float attackCooldown = 1.0f;
     public bool isAttacking = false;
 
-    private void Start()
+    private void Update()
     {
-        // First child of the object this script is on
-        axe = transform.GetChild(0).gameObject;
+        // Nothing equipped yet, so nothing to swing
+        if (anim == null || Mouse.current == null) return;
 
-        // Finds the collider on the axe, or on any of its children
-        weaponCollider = axe.GetComponentInChildren<Collider>();
-
-        // Cache the animator too so you're not calling GetComponent every attack
-        anim = axe.GetComponent<Animator>();
-
-        weaponCollider.enabled = false;
-    }
-
-    void Update()
-    {
         if (Mouse.current.leftButton.wasPressedThisFrame && CanAttack)
         {
             SwordAttack();
         }
+    }
+
+    // Called by PickUpController when a weapon is picked up
+    public void Equip(GameObject weapon)
+    {
+        axe = weapon;
+        weaponCollider = axe.GetComponentInChildren<Collider>();
+        anim = axe.GetComponentInChildren<Animator>();
+
+        CanAttack = true;
+        isAttacking = false;
+
+        if (weaponCollider != null) weaponCollider.enabled = false;
+        if (anim != null) anim.enabled = true;   // after the held pose is set
+    }
+
+    public void Unequip()
+    {
+        StopAllCoroutines();
+        isAttacking = false;
+        CanAttack = true;
+
+        if (weaponCollider != null) weaponCollider.enabled = true;
+        if (anim != null) anim.enabled = false;  // let physics take over
+
+        axe = null;
+        anim = null;
+        weaponCollider = null;
     }
 
     public void SwordAttack()
@@ -48,15 +65,15 @@ public class WeaponController : MonoBehaviour
 
     public void EnableWeaponCollider()
     {
-        weaponCollider.enabled = true;
+        if (weaponCollider != null) weaponCollider.enabled = true;
     }
 
     public void DisableWeaponCollider()
     {
-        weaponCollider.enabled = false;
+        if (weaponCollider != null) weaponCollider.enabled = false;
     }
 
-    IEnumerator ResetAttackCooldown()
+    private IEnumerator ResetAttackCooldown()
     {
         StartCoroutine(ResetAttackBool());
 
@@ -65,7 +82,7 @@ public class WeaponController : MonoBehaviour
         DisableWeaponCollider();
     }
 
-    IEnumerator ResetAttackBool()
+    private IEnumerator ResetAttackBool()
     {
         yield return new WaitForSeconds(1.0f);
         isAttacking = false;

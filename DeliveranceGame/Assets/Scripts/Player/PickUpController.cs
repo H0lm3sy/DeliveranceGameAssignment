@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 public class PickUpController : MonoBehaviour
 {
     public CollisionDetection axeScript;
+    public WeaponController weaponController;   // the one on gunContainer
     public Rigidbody rb;
     public BoxCollider bc;
     public Transform player, gunContainer, fpsCam;
@@ -14,29 +15,26 @@ public class PickUpController : MonoBehaviour
     public bool equipped;
     public static bool slotFull;
 
-    private Vector3 originalScale;
-
-    private void Awake()
-    {
-        originalScale = transform.localScale;
-    }
+    [Header("Held Pose (relative to gunContainer)")]
+    public Vector3 heldPosition = Vector3.zero;
+    public Vector3 heldRotation = Vector3.zero;   // Euler angles
+    public Vector3 heldScale = Vector3.one;
 
     private void Start()
     {
-
-        if (!equipped)
+        if (equipped)
+        {
+            slotFull = true;
+            AttachToHand();
+        }
+        else
         {
             axeScript.enabled = false;
             rb.isKinematic = false;
             bc.isTrigger = false;
-        }
 
-        if (equipped)
-        {
-            axeScript.enabled = true;
-            rb.isKinematic = true;
-            bc.isTrigger = true;
-            slotFull = true;
+            Animator a = GetComponentInChildren<Animator>();
+            if (a != null) a.enabled = false;
         }
     }
 
@@ -44,9 +42,9 @@ public class PickUpController : MonoBehaviour
     {
         if (Keyboard.current == null) return;
 
-        Vector3 distanceToPlayer = player.position - transform.position;
+        float distance = (player.position - transform.position).magnitude;
 
-        if (!equipped && distanceToPlayer.magnitude <= pickUpRange
+        if (!equipped && distance <= pickUpRange
             && Keyboard.current.eKey.wasPressedThisFrame && !slotFull)
         {
             PickUp();
@@ -62,16 +60,22 @@ public class PickUpController : MonoBehaviour
     {
         equipped = true;
         slotFull = true;
+        AttachToHand();
+    }
 
+    // Shared by Start (pre-equipped) and PickUp
+    private void AttachToHand()
+    {
         transform.SetParent(gunContainer);
-        transform.localPosition = Vector3.zero;
-        transform.localRotation = Quaternion.Euler(Vector3.zero);
-        transform.localScale = originalScale;
+        transform.localPosition = heldPosition;
+        transform.localRotation = Quaternion.Euler(heldRotation);
+        transform.localScale = heldScale;
 
         rb.isKinematic = true;
         bc.isTrigger = true;
 
         axeScript.enabled = true;
+        weaponController.Equip(gameObject);
     }
 
     private void Drop()
@@ -81,10 +85,13 @@ public class PickUpController : MonoBehaviour
 
         transform.SetParent(null);
 
+        weaponController.Unequip();
+
         rb.isKinematic = false;
         bc.isTrigger = false;
 
-        rb.linearVelocity = player.GetComponent<Rigidbody>().linearVelocity;
+        Rigidbody playerRb = player.GetComponent<Rigidbody>();
+        if (playerRb != null) rb.linearVelocity = playerRb.linearVelocity;
 
         rb.AddForce(fpsCam.forward * dropForwardForce, ForceMode.Impulse);
         rb.AddForce(fpsCam.up * dropUpwardForce, ForceMode.Impulse);
