@@ -24,6 +24,9 @@ public class EnemyAI : MonoBehaviour
     [Header("Attacking")]
     public float timeBetweenAttacks = 1f;
     bool alreadyAttacked;
+    public float attackDamage = 10f;
+    public float damageDelay = 0.4f;   // roughly when the swing connects in the animation
+    private PlayerHealth playerHealth;
 
     [Header("Detection")]
     public float sightRange = 15f;
@@ -33,6 +36,10 @@ public class EnemyAI : MonoBehaviour
     [Header("Animation")]
     public Animator anim;
 
+    [Header("Death")]
+    public float destroyDelay = 3f;
+
+    bool isDead;
     int currentWaypoint;
     float waitTimer;
 
@@ -40,6 +47,8 @@ public class EnemyAI : MonoBehaviour
     {
         player = GameObject.Find("PlayerCapsule").transform;
         agent = GetComponent<NavMeshAgent>();
+        if (anim == null) anim = GetComponentInChildren<Animator>();
+        playerHealth = player.GetComponent<PlayerHealth>();
 
         firstPersonController = player.GetComponent<StarterAssets.FirstPersonController>();
     }
@@ -51,7 +60,9 @@ public class EnemyAI : MonoBehaviour
 
     private void Update()
     {
-        // checking for player
+        if (isDead) return;
+
+        // Checking for player
         bool playerHidden = firstPersonController != null && firstPersonController.IsHidden;
 
         if (playerHidden)
@@ -61,15 +72,8 @@ public class EnemyAI : MonoBehaviour
         }
         else
         {
-            playerInSightRange = Physics.CheckSphere(
-                transform.position,
-                sightRange,
-                whatIsPlayer);
-
-            playerInAttackRange = Physics.CheckSphere(
-                transform.position,
-                attackRange,
-                whatIsPlayer);
+            playerInSightRange = Physics.CheckSphere(transform.position, sightRange, whatIsPlayer);
+            playerInAttackRange = Physics.CheckSphere(transform.position, attackRange, whatIsPlayer);
         }
 
         // Transitions that can happen from any state
@@ -83,7 +87,7 @@ public class EnemyAI : MonoBehaviour
         }
         else if (currentState == State.Chase || currentState == State.Attack)
         {
-            // resume patrol if player is lost
+            // Resume patrol if player is lost
             currentWaypoint = GetNearestWaypoint();
             ChangeState(State.Patrol);
         }
@@ -101,20 +105,37 @@ public class EnemyAI : MonoBehaviour
     private void ChangeState(State newState)
     {
         currentState = newState;
-
         switch (newState)
         {
             case State.Patrol:
                 GoToCurrentWaypoint();
+                SetWalk(true);
                 break;
+
             case State.Wait:
                 waitTimer = waitTimeAtWaypoint;
                 agent.ResetPath();
+                SetWalk(false);
                 break;
+
+            case State.Chase:
+                SetWalk(true);
+                break;
+
             case State.Attack:
                 agent.ResetPath();
+                SetWalk(false);
+                // Attack trigger is fired in UpdateAttack so it repeats
                 break;
         }
+    }
+
+
+    private void SetWalk(bool value)
+    {
+        if (anim != null) anim.SetBool("Walk", value);
+        if (anim == null) { Debug.LogWarning("anim is NULL", this); return; }
+        Debug.Log($"SetWalk({value}) on Animator at '{anim.gameObject.name}'", anim.gameObject);
     }
 
     private void UpdatePatrol()
@@ -178,13 +199,29 @@ public class EnemyAI : MonoBehaviour
 
     private void UpdateAttack()
     {
-        transform.LookAt(player);
+        // Face the player on the flat plane only (no tilting)
+        Vector3 dir = player.position - transform.position;
+        dir.y = 0f;
+        if (dir != Vector3.zero)
+            transform.rotation = Quaternion.LookRotation(dir);
 
         if (!alreadyAttacked)
         {
             alreadyAttacked = true;
+            if (anim != null) anim.SetTrigger("Attack");
+            Invoke(nameof(DealDamage), damageDelay);
             Invoke(nameof(ResetAttack), timeBetweenAttacks);
         }
+    }
+
+    private void DealDamage()
+    {
+        if (isDead || playerHealth == null) return;
+
+        // Only hurt the player if they're still in range (they may have moved or hidden)
+        if (!playerInAttackRange) return;
+
+        playerHealth.TakeDamage(attackDamage);
     }
 
     private void ResetAttack()
@@ -192,11 +229,9 @@ public class EnemyAI : MonoBehaviour
         alreadyAttacked = false;
     }
 
-    //
-
     private void OnTriggerEnter(Collider other)
     {
-        Debug.Log("Trigger entered by: " + other.name + " | tag: " + other.tag);
+        if (isDead) return;
 
         if (other.CompareTag("Weapon"))
         {
@@ -204,11 +239,37 @@ public class EnemyAI : MonoBehaviour
             if (collisionDetection != null)
             {
                 health -= collisionDetection.damage;
+                anim.SetTrigger("Hit");
                 Debug.Log("Enemy health is now: " + health);
 
-                if (health <= 0) Destroy(gameObject);
+                if (health <= 0)
+                {
+                    Die();
+                }
             }
         }
+    }
+
+    private void Die()
+    {
+        if (isDead) return;
+        isDead = true;
+
+        CancelInvoke();
+        agent.isStopped = true;
+        agent.enabled = false;
+
+        if (anim != null)
+        {
+            anim.SetBool("Walk", false);
+            anim.SetTrigger("Die");
+        }
+
+        // Stop the body blocking or being hit again
+        foreach (Collider c in GetComponentsInChildren<Collider>())
+            c.enabled = false;
+
+        Destroy(gameObject, destroyDelay);
     }
 
     private void OnDrawGizmosSelected()
