@@ -4791,7 +4791,7 @@ GameObject:
   - component: {fileID: 936642144657951571}
   - component: {fileID: 936642144657951570}
   m_Layer: 0
-  m_Name: Zombie_Unity
+  m_Name: ZombieEnemy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
