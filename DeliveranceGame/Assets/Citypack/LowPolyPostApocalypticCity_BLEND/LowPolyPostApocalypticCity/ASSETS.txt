@@ -1,0 +1,52 @@
+POST-APOCALYPTIC CITY PACK - 45 assets, 71319 tris, 48287 verts total
+
+Every asset ships as .blend, .fbx, .obj and .glb.
+Flat-shaded low poly, solid colours, no textures,
+origins at the object base, real-world scale in metres.
+
+category   asset                      tris    verts
+buildings  ruin_apartment            11865     7983
+buildings  ruin_tower                10483     7112
+buildings  ruin_office                8723     5924
+buildings  ruin_house                 4760     3222
+buildings  ruin_shop                  2761     1901
+buildings  ruin_shell                 6064     4034
+buildings  ruin_warehouse             4564     3116
+buildings  ruin_parking               2392     1668
+landmarks  ruin_gas_station           2412     1636
+landmarks  water_tower                1384      956
+survivor   barricade_sandbags          720      432
+survivor   barricade_planks            284      192
+survivor   scrap_wall                  552      360
+survivor   watchtower                  896      584
+survivor   scrap_shack                 998      691
+survivor   tent                        124       90
+survivor   campfire                    496      319
+survivor   fire_barrel                 288      178
+debris     rubble_pile                 584      388
+debris     rubble_small                224      148
+debris     concrete_slab               336      264
+debris     tire_stack                  384      216
+debris     barrel                      192      108
+debris     barrel_group                768      432
+debris     crate_wood                  264      176
+debris     dumpster_rusty              288      176
+debris     trash_bags                  212      132
+debris     jersey_barrier              148       96
+debris     power_pole                  680      472
+debris     billboard_ruined            192      128
+debris     lamp_bent                   124       76
+debris     sign_bent                   188      114
+street     road_tile                   555      429
+street     road_cross                  589      407
+street     road_damaged                989      755
+street     sidewalk_tile               368      288
+street     fence_chain                 428      320
+nature     dead_tree                   486      301
+nature     tree_overgrown              362      271
+nature     bush                         80       48
+nature     grass_clump                 444      394
+vehicles   car_wreck                   600      400
+vehicles   car_flipped                 624      406
+vehicles   pickup_wreck                612      368
+vehicles   bus_wreck                   832      576
