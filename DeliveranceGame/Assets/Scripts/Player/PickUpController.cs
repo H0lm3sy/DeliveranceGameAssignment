@@ -20,6 +20,9 @@ public class PickUpController : MonoBehaviour
     public Vector3 heldRotation = Vector3.zero;   // Euler angles
     public Vector3 heldScale = Vector3.one;
 
+    [Header("Audio")]
+    public AudioClip swingClip;
+
     private void Start()
     {
         if (equipped)

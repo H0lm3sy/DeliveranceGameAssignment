@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class CollisionDetection : MonoBehaviour
 {
+
     public WeaponController wc;   // drag the gunContainer's WeaponController here
     public int damage;
 
@@ -15,6 +16,8 @@ public class CollisionDetection : MonoBehaviour
 
             Animator enemyAnim = other.GetComponent<Animator>();
             if (enemyAnim != null) enemyAnim.SetTrigger("Hit");
+
+           
         }
     }
 }

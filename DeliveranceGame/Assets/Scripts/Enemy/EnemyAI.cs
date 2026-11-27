@@ -25,7 +25,7 @@ public class EnemyAI : MonoBehaviour
     public float timeBetweenAttacks = 1f;
     bool alreadyAttacked;
     public float attackDamage = 10f;
-    public float damageDelay = 0.4f;   // roughly when the swing connects in the animation
+    public float damageDelay = 0.4f;
     private PlayerHealth playerHealth;
 
     [Header("Detection")]
@@ -35,6 +35,21 @@ public class EnemyAI : MonoBehaviour
 
     [Header("Animation")]
     public Animator anim;
+
+    [Header("Audio")]
+    public AudioClip walkingClip;
+    public AudioClip idleClip;
+    public AudioClip attackClip;
+    public AudioClip hurtClip;
+    public AudioClip deathClip;
+
+    [Header("Idle Sound While Moving")]
+    public float idleSoundMinInterval = 3f;
+    public float idleSoundMaxInterval = 6f;
+    private float idleSoundTimer;
+
+    private AudioSource loopSource;
+    private AudioSource oneShotSource;
 
     [Header("Death")]
     public float destroyDelay = 3f;
@@ -49,12 +64,23 @@ public class EnemyAI : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         if (anim == null) anim = GetComponentInChildren<Animator>();
         playerHealth = player.GetComponent<PlayerHealth>();
-
         firstPersonController = player.GetComponent<StarterAssets.FirstPersonController>();
+
+        loopSource = gameObject.AddComponent<AudioSource>();
+        loopSource.loop = true;
+        loopSource.playOnAwake = false;
+        loopSource.spatialBlend = 1f;
+        loopSource.minDistance = 5f;
+
+        oneShotSource = gameObject.AddComponent<AudioSource>();
+        oneShotSource.playOnAwake = false;
+        oneShotSource.spatialBlend = 1f;
+        oneShotSource.minDistance = 5f;
     }
 
     private void Start()
     {
+        idleSoundTimer = Random.Range(idleSoundMinInterval, idleSoundMaxInterval);
         ChangeState(State.Patrol);
     }
 
@@ -62,7 +88,6 @@ public class EnemyAI : MonoBehaviour
     {
         if (isDead) return;
 
-        // Checking for player
         bool playerHidden = firstPersonController != null && firstPersonController.IsHidden;
 
         if (playerHidden)
@@ -76,7 +101,6 @@ public class EnemyAI : MonoBehaviour
             playerInAttackRange = Physics.CheckSphere(transform.position, attackRange, whatIsPlayer);
         }
 
-        // Transitions that can happen from any state
         if (playerInSightRange && playerInAttackRange)
         {
             if (currentState != State.Attack) ChangeState(State.Attack);
@@ -87,12 +111,10 @@ public class EnemyAI : MonoBehaviour
         }
         else if (currentState == State.Chase || currentState == State.Attack)
         {
-            // Resume patrol if player is lost
             currentWaypoint = GetNearestWaypoint();
             ChangeState(State.Patrol);
         }
 
-        // Run the current state
         switch (currentState)
         {
             case State.Patrol: UpdatePatrol(); break;
@@ -100,6 +122,8 @@ public class EnemyAI : MonoBehaviour
             case State.Chase: UpdateChase(); break;
             case State.Attack: UpdateAttack(); break;
         }
+
+        UpdateIdleSoundWhileMoving();
     }
 
     private void ChangeState(State newState)
@@ -110,32 +134,77 @@ public class EnemyAI : MonoBehaviour
             case State.Patrol:
                 GoToCurrentWaypoint();
                 SetWalk(true);
+                PlayLoop(walkingClip);
                 break;
 
             case State.Wait:
                 waitTimer = waitTimeAtWaypoint;
                 agent.ResetPath();
                 SetWalk(false);
+                PlayLoop(idleClip);
                 break;
 
             case State.Chase:
                 SetWalk(true);
+                PlayLoop(walkingClip);
                 break;
 
             case State.Attack:
                 agent.ResetPath();
                 SetWalk(false);
-                // Attack trigger is fired in UpdateAttack so it repeats
+                StopLoop();
                 break;
         }
     }
 
+    private void UpdateIdleSoundWhileMoving()
+    {
+        // Only while walking (patrol or chase)
+        if (currentState != State.Patrol && currentState != State.Chase) return;
+
+        idleSoundTimer -= Time.deltaTime;
+        if (idleSoundTimer <= 0f)
+        {
+            PlaySfx(idleClip);
+            idleSoundTimer = Random.Range(idleSoundMinInterval, idleSoundMaxInterval);
+        }
+    }
+
+    private void PlayLoop(AudioClip clip)
+    {
+        if (loopSource == null) return;
+
+        if (clip == null)
+        {
+            loopSource.Stop();
+            return;
+        }
+
+        if (loopSource.clip == clip && loopSource.isPlaying) return;
+
+        loopSource.clip = clip;
+        loopSource.Play();
+    }
+
+    private void StopLoop()
+    {
+        if (loopSource != null) loopSource.Stop();
+    }
+
+    private void PlaySfx(AudioClip clip)
+    {
+        if (oneShotSource != null && clip != null)
+            oneShotSource.PlayOneShot(clip);
+    }
 
     private void SetWalk(bool value)
     {
-        if (anim != null) anim.SetBool("Walk", value);
-        if (anim == null) { Debug.LogWarning("anim is NULL", this); return; }
-        Debug.Log($"SetWalk({value}) on Animator at '{anim.gameObject.name}'", anim.gameObject);
+        if (anim == null)
+        {
+            Debug.LogWarning("anim is NULL", this);
+            return;
+        }
+        anim.SetBool("Walk", value);
     }
 
     private void UpdatePatrol()
@@ -199,7 +268,6 @@ public class EnemyAI : MonoBehaviour
 
     private void UpdateAttack()
     {
-        // Face the player on the flat plane only (no tilting)
         Vector3 dir = player.position - transform.position;
         dir.y = 0f;
         if (dir != Vector3.zero)
@@ -209,6 +277,7 @@ public class EnemyAI : MonoBehaviour
         {
             alreadyAttacked = true;
             if (anim != null) anim.SetTrigger("Attack");
+            PlaySfx(attackClip);
             Invoke(nameof(DealDamage), damageDelay);
             Invoke(nameof(ResetAttack), timeBetweenAttacks);
         }
@@ -217,8 +286,6 @@ public class EnemyAI : MonoBehaviour
     private void DealDamage()
     {
         if (isDead || playerHealth == null) return;
-
-        // Only hurt the player if they're still in range (they may have moved or hidden)
         if (!playerInAttackRange) return;
 
         playerHealth.TakeDamage(attackDamage);
@@ -239,12 +306,16 @@ public class EnemyAI : MonoBehaviour
             if (collisionDetection != null)
             {
                 health -= collisionDetection.damage;
-                anim.SetTrigger("Hit");
+                if (anim != null) anim.SetTrigger("Hit");
                 Debug.Log("Enemy health is now: " + health);
 
                 if (health <= 0)
                 {
                     Die();
+                }
+                else
+                {
+                    PlaySfx(hurtClip);
                 }
             }
         }
@@ -259,13 +330,15 @@ public class EnemyAI : MonoBehaviour
         agent.isStopped = true;
         agent.enabled = false;
 
+        StopLoop();
+        PlaySfx(deathClip);
+
         if (anim != null)
         {
             anim.SetBool("Walk", false);
             anim.SetTrigger("Die");
         }
 
-        // Stop the body blocking or being hit again
         foreach (Collider c in GetComponentsInChildren<Collider>())
             c.enabled = false;
 

@@ -12,6 +12,9 @@ public class WeaponController : MonoBehaviour
     public float attackCooldown = 1.0f;
     public bool isAttacking = false;
 
+    public AudioSource audioSource;   // assign the Player's (or gunContainer's) AudioSource
+    private AudioClip slash;          // set automatically when a weapon is equipped
+
     private void Update()
     {
         // Nothing equipped yet, so nothing to swing
@@ -30,6 +33,9 @@ public class WeaponController : MonoBehaviour
         weaponCollider = axe.GetComponentInChildren<Collider>();
         anim = axe.GetComponentInChildren<Animator>();
 
+        PickUpController ws = axe.GetComponentInChildren<PickUpController>();
+        slash = ws != null ? ws.swingClip : null;
+
         CanAttack = true;
         isAttacking = false;
 
@@ -42,6 +48,8 @@ public class WeaponController : MonoBehaviour
         StopAllCoroutines();
         isAttacking = false;
         CanAttack = true;
+
+        slash = null;
 
         if (weaponCollider != null) weaponCollider.enabled = true;
         if (anim != null) anim.enabled = false;  // let physics take over
@@ -57,6 +65,10 @@ public class WeaponController : MonoBehaviour
         CanAttack = false;
 
         anim.SetTrigger("Attack");
+        if (audioSource != null && slash != null)
+        {
+            audioSource.PlayOneShot(slash);
+        }
 
         EnableWeaponCollider();
 
