@@ -7,6 +7,9 @@ public class PlayerHealth : MonoBehaviour
     public float maxHealth = 100f;
     public float currentHealth;
 
+    public float hitSoundCooldown = 0.5f;
+    private float _lastHitSoundTime = -999f;
+
     [Header("Audio")]
     public AudioSource audioSource;
     public AudioClip hit;
@@ -31,10 +34,19 @@ public class PlayerHealth : MonoBehaviour
         {
             Die();
         }
-        else
+        else if (Time.time >= _lastHitSoundTime + hitSoundCooldown)
         {
             audioSource.PlayOneShot(hit);
+            _lastHitSoundTime = Time.time;
         }
+    }
+
+    public void Heal(float amount)
+    {
+        if (_isDead) return;
+
+        currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
+        Debug.Log("Player health: " + currentHealth);
     }
 
     private void Die()

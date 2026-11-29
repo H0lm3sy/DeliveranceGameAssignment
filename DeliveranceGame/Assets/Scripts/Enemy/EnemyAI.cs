@@ -26,6 +26,8 @@ public class EnemyAI : MonoBehaviour
     bool alreadyAttacked;
     public float attackDamage = 10f;
     public float damageDelay = 0.4f;
+    public float attackAnimationLength = 1f;   // set this to your attack clip's length in seconds
+    private bool attackSoundPlayed;
     private PlayerHealth playerHealth;
 
     [Header("Detection")]
@@ -277,9 +279,17 @@ public class EnemyAI : MonoBehaviour
         {
             alreadyAttacked = true;
             if (anim != null) anim.SetTrigger("Attack");
-            PlaySfx(attackClip);
+
+            // Play the attack sound only once per attack animation
+            if (!attackSoundPlayed)
+            {
+                attackSoundPlayed = true;
+                PlaySfx(attackClip);
+                Invoke(nameof(ResetAttackSound), attackAnimationLength);
+            }
+
             Invoke(nameof(DealDamage), damageDelay);
-            Invoke(nameof(ResetAttack), timeBetweenAttacks);
+            Invoke(nameof(ResetAttack), Mathf.Max(timeBetweenAttacks, attackAnimationLength));
         }
     }
 
@@ -294,6 +304,11 @@ public class EnemyAI : MonoBehaviour
     private void ResetAttack()
     {
         alreadyAttacked = false;
+    }
+
+    private void ResetAttackSound()
+    {
+        attackSoundPlayed = false;
     }
 
     private void OnTriggerEnter(Collider other)
@@ -327,6 +342,7 @@ public class EnemyAI : MonoBehaviour
         isDead = true;
 
         CancelInvoke();
+        attackSoundPlayed = false;
         agent.isStopped = true;
         agent.enabled = false;
 
