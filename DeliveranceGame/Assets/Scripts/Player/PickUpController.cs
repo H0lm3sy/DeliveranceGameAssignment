@@ -23,6 +23,13 @@ public class PickUpController : MonoBehaviour
     [Header("Audio")]
     public AudioClip swingClip;
 
+    [Header("UI")]
+    public string pickupPrompt = "Press E to use";
+
+    // Tracks whether THIS weapon is currently showing the pickup prompt,
+    // so we only talk to the UI when the state changes
+    private bool _promptShown = false;
+
     private void Start()
     {
         if (equipped)
@@ -47,8 +54,11 @@ public class PickUpController : MonoBehaviour
 
         float distance = (player.position - transform.position).magnitude;
 
-        if (!equipped && distance <= pickUpRange
-            && Keyboard.current.eKey.wasPressedThisFrame && !slotFull)
+        // Show the prompt only when this weapon can actually be picked up
+        bool canPickUp = !equipped && !slotFull && distance <= pickUpRange;
+        UpdatePrompt(canPickUp);
+
+        if (canPickUp && Keyboard.current.eKey.wasPressedThisFrame)
         {
             PickUp();
         }
@@ -59,10 +69,28 @@ public class PickUpController : MonoBehaviour
         }
     }
 
+    private void UpdatePrompt(bool show)
+    {
+        if (show == _promptShown) return;
+        _promptShown = show;
+
+        if (PromptUI.Instance == null) return;
+
+        if (show) PromptUI.Instance.ShowPickup(pickupPrompt);
+        else PromptUI.Instance.HidePickup();
+    }
+
+    private void OnDisable()
+    {
+        // Don't leave the prompt stuck on screen if this weapon is disabled/destroyed
+        UpdatePrompt(false);
+    }
+
     private void PickUp()
     {
         equipped = true;
         slotFull = true;
+        UpdatePrompt(false);
         AttachToHand();
     }
 

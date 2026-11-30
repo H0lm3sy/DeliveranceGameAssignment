@@ -11,13 +11,21 @@ public class HealthPotion : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         PlayerHealth player = other.GetComponentInParent<PlayerHealth>();
-        if (player != null) playerInRange = player;
+        if (player != null)
+        {
+            playerInRange = player;
+            if (PromptUI.Instance != null) PromptUI.Instance.ShowPickup("Press E to use");
+        }
     }
 
     private void OnTriggerExit(Collider other)
     {
         PlayerHealth player = other.GetComponentInParent<PlayerHealth>();
-        if (player != null && player == playerInRange) playerInRange = null;
+        if (player != null && player == playerInRange)
+        {
+            playerInRange = null;
+            if (PromptUI.Instance != null) PromptUI.Instance.HidePickup();
+        }
     }
 
     private void Update()
@@ -30,6 +38,8 @@ public class HealthPotion : MonoBehaviour
             if (playerInRange.currentHealth >= playerInRange.maxHealth) return;
 
             playerInRange.Heal(healAmount);
+
+            if (PromptUI.Instance != null) PromptUI.Instance.HidePickup();
 
             if (pickupSound != null)
                 AudioSource.PlayClipAtPoint(pickupSound, transform.position);

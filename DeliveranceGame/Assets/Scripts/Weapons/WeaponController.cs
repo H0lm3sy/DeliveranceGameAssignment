@@ -41,6 +41,9 @@ public class WeaponController : MonoBehaviour
 
         if (weaponCollider != null) weaponCollider.enabled = false;
         if (anim != null) anim.enabled = true;   // after the held pose is set
+
+        // Show "Press Q to drop weapon"
+        if (PromptUI.Instance != null) PromptUI.Instance.SetHoldingWeapon(true);
     }
 
     public void Unequip()
@@ -57,6 +60,9 @@ public class WeaponController : MonoBehaviour
         axe = null;
         anim = null;
         weaponCollider = null;
+
+        // Hide the drop prompt
+        if (PromptUI.Instance != null) PromptUI.Instance.SetHoldingWeapon(false);
     }
 
     public void SwordAttack()
